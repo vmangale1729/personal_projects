@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103f34">
+<title>Snakes &amp; Ladders</title>
+<style>
+*{box-sizing:border-box}
+:root{--cream:#fff4d5;--gold:#ffca51;--ink:#183e35;--title:"Cooper Black","Bookman Old Style",Georgia,serif}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#22604d,#103f34 65%,#072c26);color:var(--cream);font:600 16px "Trebuchet MS",system-ui,sans-serif}
+button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit;background:none;border:none;padding:0}
+button:focus-visible{outline:3px solid #ff8258;outline-offset:3px}
+button:disabled{cursor:default}
+button:not(:disabled):hover{filter:brightness(1.09)}
+svg{display:block}
+.scenery{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.scenery svg{position:absolute;width:min(34vw,510px);color:#28614a}
+.scenery svg:nth-child(2){right:0;transform:scaleX(-1)}
+.scenery svg:nth-child(3){bottom:0;transform:scaleY(-1)}
+.scenery svg:nth-child(4){right:0;bottom:0;transform:scale(-1)}
+main{--size:min(73vh,63vw,730px);padding:20px 0 30px}
+h1,h2{font:900 1em var(--title);margin:0;line-height:1.05}
+h1{font-size:calc(var(--size)*.092);text-align:center;letter-spacing:-.035em;text-shadow:0 .065em #082d25;display:flex;align-items:center;justify-content:center;gap:.3em;margin-bottom:.5em}
+h1 span{color:var(--gold)}
+h1 svg{width:1.2em;height:.8em}
+h1 svg:last-child{transform:scaleX(-1)}
+.game{display:flex;align-items:stretch;gap:calc(var(--size)*.05)}
+.frame{align-self:center;width:var(--size);aspect-ratio:1;position:relative;border-radius:4%;padding:calc(var(--size)*.018);background:#ffe1a1;box-shadow:inset 0 2px 2px #fff9db,0 3px 0 #edb96b,0 7px 0 #ad683c,0 10px 0 #643e28,0 18px 32px #031d1b80}
+#board{width:100%;height:100%;border-radius:2.2%;overflow:hidden;box-shadow:0 0 0 2px #83532f,inset 0 1px 6px #48342088}
+aside{width:calc(var(--size)*.49);display:flex;flex-direction:column;justify-content:space-between;gap:.95em;font-size:calc(var(--size)*.026)}
+.mode{display:flex;padding:.28em;background:#062e27ad;border-radius:2em;box-shadow:0 1px 0 #ffffff33}
+.mode button{flex:1;border-radius:2em;padding:.68em 0;color:#c7ded1;font-size:.91em}
+.mode button[aria-pressed=true]{background:var(--cream);color:var(--ink);box-shadow:0 2px 4px #001e1966}
+.players{display:grid;gap:.55em}
+.player{display:flex;align-items:center;gap:.65em;background:#133e34;border-radius:1em;border:2px solid #ffffff26;padding:.52em .95em .52em .6em;color:#f7edd3}
+.active{background:#2a5e48;border-color:var(--gold)}
+.player svg{height:2.55em;width:2.55em}
+.player strong{font-size:1.09em}
+.pos{margin-left:auto;font-size:.83em;color:#d9e9d8}
+.pos b{color:var(--cream);font-size:1.52em;margin-left:.22em;font-variant-numeric:tabular-nums}
+.play{background:var(--cream);color:var(--ink);box-shadow:0 .32em #ddba80,0 .6em 1.2em #072c2677;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;border-radius:1.4em;flex:1;padding:.85em 1.35em 1.1em;gap:.52em;position:relative}
+h2{font-size:1.72em;letter-spacing:-.025em;text-align:center}
+#die{border-radius:22%;width:5em;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:.6em;place-items:center;box-shadow:inset 0 0 0 2px white,0 .36em #ddc9a1,0 .41em #bba476,0 .64em .9em #6b4c2440;background:linear-gradient(150deg,#fff,#fffdf4 70%,#f1ead9);transform:rotate(-9deg);margin:.45em 0 .6em}
+#die i{width:75%;aspect-ratio:1;border-radius:50%;background:var(--ink);box-shadow:inset 0 2px 2px #03171588}
+#die[data-face="1"] i{background:#e45440;width:100%}
+#die.rolling{animation:tumble .36s ease-out}
+@keyframes tumble{50%{transform:translateY(-.6em) rotate(168deg) scale(1.1)}100%{transform:rotate(351deg)}}
+#status{min-height:2.5em;display:grid;align-items:center;font-size:.91em;text-align:center;line-height:1.25;color:#4a5e4b}
+.primary{display:flex;align-items:center;justify-content:center;gap:.45em;font-size:1.21em;font-weight:900;background:linear-gradient(#ffdb66,#ffbf35);border-radius:2em;padding:.7em .45em;width:100%;box-shadow:0 .23em #c4781e,0 .32em .4em #74491e33;color:#3c311b}
+.primary:active:enabled{transform:translateY(.12em);box-shadow:0 .11em #c4781e}
+.primary:disabled{background:#e8d2a9;box-shadow:0 .23em #be9e6c}
+.icon{height:1.25em;width:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.actions{display:flex;align-items:center;justify-content:space-around;margin-top:.25em}
+.actions button{display:flex;align-items:center;gap:.44em;font-size:.9em;padding:.55em .25em}
+.actions button:hover{color:var(--gold)}
+dialog{background:var(--cream);color:var(--ink);padding:1.8em;border:none;border-radius:1.45em;max-width:min(90vw,400px);box-shadow:0 6px #debd87}
+dialog::backdrop{background:#031d1bc4}
+dialog p,dialog li{line-height:1.5;margin:.6em 0}
+dialog ul{padding-left:1.25em}
+dialog .primary{margin-top:1.3em}
+#cancel{margin:1.3em auto 0;display:block}
+[hidden]{display:none!important}
+@media(max-aspect-ratio: 1/1),(max-width:720px){
+ main{--size:min(93vw,64vh,580px);padding:16px 0;max-width:95vw}
+ h1{font-size:calc(var(--size)*.082);margin-bottom:.55em;white-space:nowrap}
+ .game{flex-direction:column;gap:20px}
+ aside{width:var(--size);font-size:clamp(13px,3.7vw,18px);display:grid;grid-template-columns:100%;gap:.65em}
+ .players{grid-template-columns:1fr 1fr;gap:.45em;order:-1}
+ .player{padding:.4em;gap:.25em;font-size:.86em}
+ .player svg{width:2.15em;height:2.15em}
+ .pos{font-size:0}
+ .pos b{font-size:15px;margin-right:.25em}
+ .play{display:grid;grid-template-columns:5.7em 1fr;column-gap:.8em;padding:.85em 1em;row-gap:.3em}
+ #die{grid-row:1/4;font-size:.88em;justify-self:center}
+ h2{font-size:1.3em}
+ #roll{font-size:1.12em;padding:.52em}
+ #status{font-size:.85em;min-height:1.25em}
+ .mode{margin-top:.45em}
+ .actions{margin:0}
+}
+@media(prefers-reduced-motion:reduce){#die.rolling{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <path id="spark" d="M0 -12Q1 -2 9 0Q1 2 0 12Q-1 2 -9 0Q-1 -2 0 -12" fill="#ffda76"/>
+ <g id="sprig">
+  <path fill="#85bc70" d="M86 39Q57 15 21 20Q33 40 86 39M87 35Q83 10 53 3Q59 21 87 35M81 43Q58 39 39 56Q67 58 81 43"/>
+  <use href="#spark" x="16" y="46"/><use href="#spark" transform="translate(34 6) scale(.51)"/>
+ </g>
+ <g id="leaf">
+  <path fill="currentColor" d="M0 0Q57 -72 154 -30Q95 23 0 0"/>
+  <path fill="#0a3029" opacity=".46" d="M0 0Q77 -33 154 -30Q95 23 0 0"/>
+  <path d="M0 0Q73 -28 145 -30" fill="none" stroke="#86ae62" stroke-width="2" opacity=".25"/>
+ </g>
+ <g id="corner">
+  <use href="#leaf" transform="translate(-10 -14) rotate(47) scale(1.65)"/>
+  <use href="#leaf" transform="translate(18 -20) rotate(19) scale(1.7)" color="#347456"/>
+  <use href="#leaf" transform="translate(-15 57) rotate(80) scale(1.55)" color="#32704f"/>
+  <use href="#leaf" transform="translate(-30 122) rotate(41) scale(.97)" color="#225a41"/>
+  <use href="#leaf" transform="translate(178 -17) rotate(41) scale(.82)" color="#21553e"/>
+  <use href="#leaf" transform="translate(-8 -20) rotate(63) scale(.96)" color="#438256"/>
+  <use href="#spark" x="146" y="159" opacity=".57"/>
+  <use href="#spark" transform="translate(111 204) scale(.52)" opacity=".7"/>
+  <circle cx="282" cy="62" r="4" fill="#afc275" opacity=".46"/>
+ </g>
+ <g id="pawn" stroke="var(--edge)" stroke-width="2" stroke-linejoin="round">
+  <ellipse cx="24" cy="41" rx="18" ry="5" fill="#112c27" stroke="none" opacity=".25"/>
+  <path d="M18 18Q20 26 10 34Q5 43 24 43Q43 43 38 34Q28 26 30 18Z" fill="var(--base)"/>
+  <path d="M11 34Q24 39 37 34" fill="none"/>
+  <circle cx="24" cy="14" r="11.6" fill="var(--base)"/>
+  <path d="M17 13Q18 8 23 8M16 32L19 28" stroke="#fff" opacity=".73" stroke-width="3.3" stroke-linecap="round"/>
+ </g>
+ <g id="diceIcon"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3" d="M8 8h0m8 8h0m-4-4h0M8 16h0m8-8h0"/></g>
+</defs>
+</svg>
+<div class="scenery" aria-hidden="true"></div>
+<main>
+<h1><svg viewBox="0 0 94 60" aria-hidden="true"><use href="#sprig"/></svg><span style="color:inherit">Snakes <span>&amp;</span> Ladders</span><svg viewBox="0 0 94 60" aria-hidden="true"><use href="#sprig"/></svg></h1>
+<div class="game">
+ <div class="frame">
+  <svg id="board" viewBox="0 0 1000 1000" role="img" aria-label="Board with 100 squares, starting at the bottom left"></svg>
+ </div>
+ <aside aria-label="Game controls">
+  <div class="mode" role="group" aria-label="Game mode">
+   <button id="solo" aria-pressed="true">vs Computer</button>
+   <button id="duo" aria-pressed="false">2 Players</button>
+  </div>
+  <div class="players"></div>
+  <div class="play">
+   <h2 id="turn">Your turn</h2>
+   <div id="die" role="img"></div>
+   <div id="status" role="status">Roll to get started!</div>
+   <button id="roll" class="primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#diceIcon"/></svg><span>Roll die</span></button>
+  </div>
+  <div class="actions">
+   <button id="new"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c5 0 9 12 14 12h2m-4-4 4 4-4 4M3 18h2q2 0 5-4m4-5q3-3 5-3h2m-4-4 4 4-4 4"/></svg>New board</button>
+   <button id="help"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2q-2 1-2 2.3M12 17h0"/></svg>How to play</button>
+  </div>
+ </aside>
+</div>
+</main>
+<dialog aria-labelledby="dialogTitle">
+ <h2 id="dialogTitle"></h2>
+ <div id="rules">
+  <ul>
+   <li>Both pawns start on 1. Take turns rolling the die and moving forward. Press Space or tap Roll die.</li>
+   <li>Land on the bottom of a ladder to climb up. Land on a snake’s head to slide down to its tail.</li>
+   <li>Reach 100 exactly to win. If you roll too high, stay put and pass the turn.</li>
+  </ul>
+  <p>Choose 2 Players to play with a friend on this device. New board reshuffles all snakes and ladders.</p>
+ </div>
+ <p id="prompt"></p>
+ <form method="dialog"><button class="primary" id="confirm" value="ok">Got it</button><button id="cancel" value="cancel">Cancel</button></form>
+</dialog>
+<script>
+"use strict";
+const $ = selector => document.querySelector(selector);
+const board = $("#board"), die = $("#die"), roll = $("#roll"), dialog = $("dialog");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const colors = ["--base:#ff6856;--edge:#a3332a","--base:#5baafa;--edge:#21599e"];
+$(".scenery").innerHTML = '<svg viewBox="0 0 440 360"><use href="#corner"/></svg>'.repeat(4);
+
+
+// Squares alternate direction on each row. Paths run from entry to exit.
+function point(n) {
+  const row = Math.floor((n-1)/10), col = (n-1)%10;
+  return {x: 50 + 100*(row%2 ? 9-col : col), y: 950 - 100*row};
+}
+function between(a,b,t) {
+  return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t};
+}
+function pathPoints(from,to) {
+  const a=point(from), b=point(to), snake=from>to;
+  const bend = (Math.random()<.5 ? -1 : 1)*Math.min(44, (b.y-a.y)*.16);
+  const waves = b.y-a.y>310 ? 1.5 : 1;
+  return Array.from({length:61},(_,i)=>{
+    const p=between(a,b,i/60);
+    if (snake) p.x += bend*Math.sin(i*Math.PI*waves/30);
+    return p;
+  });
+}
+function separated(points,occupied) {
+  for (let i=0;i<=60;i+=3) {
+    const p=points[i];
+    if (p.x<15 || p.x>985) return false;
+    for (const q of occupied) {
+      if ((p.x-q.x)**2+(p.y-q.y)**2 < 76**2) return false;
+    }
+  }
+  return true;
+}
+function canFinish(links) {
+  const reached = new Set([1]);
+  for (const n of reached) {
+    for (let i=n+1;i<=Math.min(100,n+6);i++) reached.add(links.get(i)?.to ?? i);
+  }
+  return reached.has(100);
+}
+function makeBoard() {
+  for (;;) {
+    const links=new Map(), occupied=[point(1),point(100)];
+    // Place long paths first, then fill the gaps with shorter ones.
+    for (let i=0;i<12;i++) {
+      const snake=i%2===1;
+      for (let attempt=0;attempt<220;attempt++) {
+        const low=2+Math.floor(Math.random()*78);
+        const high=low+12+Math.floor(Math.random()*(i<4?35:19));
+        if (high>99 || (i===0 && low>10) || (i===1 && high<91)) continue;
+        const a=point(low), b=point(high);
+        if (Math.abs(a.x-b.x)>300 || a.y-b.y<200 || (i<4 && a.y-b.y<300)) continue;
+        const from=snake?high:low, to=snake?low:high;
+        const points=pathPoints(from,to);
+        if (!separated(points,occupied)) continue;
+        links.set(from,{to,points});
+        occupied.push(...points.filter((_,k)=>k%3===0));
+        break;
+      }
+      if (links.size!==i+1) break;
+    }
+    if (links.size===12 && canFinish(links)) return links;
+  }
+}
+
+function ladder(points) {
+  const a=points[0], b=points[60], length=Math.hypot(b.x-a.x,b.y-a.y);
+  const angle=Math.atan2(b.x-a.x,a.y-b.y)*180/Math.PI;
+  let rails="", rungs="", bolts="";
+  const count=Math.round(length/28);
+  for(let i=0;i<count;i++) {
+    const y=-(i+.5)*length/count;
+    rungs+='M-17 '+y+'h34';
+  }
+  for(const x of [-17,17]) {
+    rails+='M'+x+' 2v-'+(length+4);
+    for(const y of [-10,10-length]) bolts+='<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="#874124"/>';
+  }
+  function wood(d,w) {
+    return '<path d="'+d+'" stroke="#80401f" stroke-width="'+(w+5)+'"/>'+
+      '<path d="'+d+'" stroke="#dc8133" stroke-width="'+w+'"/>'+
+      '<path d="'+d+'" transform="translate(-1.5 -1.5)" stroke="#ffce70" stroke-width="'+w*.46+'"/>';
+  }
+  return '<g transform="translate('+a.x+' '+a.y+') rotate('+angle+')" stroke-linecap="round" fill="none">'+
+    '<path d="'+rungs+rails+'" stroke="#734224" stroke-width="16" opacity=".23" transform="translate(3 5)"/>'+
+    wood(rungs,8)+wood(rails,10)+bolts+'</g>';
+}
+const skins=[
+  ["#722c38","#e94a46","#ff9b66"],["#4e327b","#9661c6","#dda0fa"],
+  ["#105343","#219666","#abe361"],["#164c78","#2686b3","#7ee3ec"],
+  ["#852f51","#dd5384","#ffabc0"],["#315719","#6eaa2f","#d4ed68"]
+];
+function snake(points,index) {
+  const [edge,skin,spot]=skins[index], head=points[0];
+  const angle=points[5].x>head.x?16:-16;
+  // Offset the centre line along its normals to draw a tapered body.
+  function outline(scale) {
+    let left=[],right=[];
+    points.forEach((p,i)=>{
+      const a=points[Math.max(i-1,0)], b=points[Math.min(i+1,60)];
+      const w=(14-13*(i/60)**3)*scale/Math.hypot(b.x-a.x,b.y-a.y);
+      const x=(b.y-a.y)*w,y=(a.x-b.x)*w;
+      left.push((p.x+x).toFixed(1)+','+(p.y+y).toFixed(1));
+      right.unshift((p.x-x).toFixed(1)+','+(p.y-y).toFixed(1));
+    });
+    return left.concat(right).join(' ');
+  }
+  const body=outline(1.18);
+  let art='<polygon points="'+body+'" fill="#35271a" opacity=".22" transform="translate(4 6)"/>'+
+    '<polygon points="'+body+'" fill="'+edge+'"/><polygon points="'+outline(.97)+'" fill="'+skin+'"/>';
+  let prev=head;
+  for(let i=4;i<58;i++){
+    const p=points[i];
+    if(Math.hypot(prev.x-p.x,prev.y-p.y)<22) continue;
+    art+='<circle cx="'+p.x+'" cy="'+p.y+'" fill="'+spot+'" r="'+(6-5*(i/60)**2)+'"/>';
+    prev=p;
+  }
+  art+='<g transform="translate('+head.x+' '+head.y+') rotate('+angle+')">'+
+    '<path d="M0-18v-13m0 0-7-7m7 7 7-7" stroke="#b32236" stroke-width="4" stroke-linecap="round" fill="none"/>'+
+    '<path d="M-13 16C-42-4-17-25 0-25S42-4 13 16" fill="'+skin+'" stroke="'+edge+'" stroke-width="4"/>';
+  for(const side of [-1,1]) {
+    art+='<circle cx="'+side*11+'" cy="-3" r="9" fill="white" stroke="'+edge+'" stroke-width="2"/>'+
+      '<circle cx="'+side*10+'" cy="-5" r="4.8" fill="#152c2b"/>'+
+      '<circle cx="'+side*10+'" cy="-7" r="1.7" fill="white"/>'+
+      '<circle cx="'+side*4+'" cy="-17" r="2" fill="'+edge+'"/>';
+  }
+  return art+'</g>';
+}
+function pawn(i) {
+  return '<use href="#pawn" style="'+colors[i]+'"/>';
+}
+// Keep numbers in the upper left where possible, clear of rails and snakes.
+function labelOffset(x,y,links) {
+  let best, score=-Infinity;
+  for(const [dx,dy] of [[-30,-32],[30,-32],[-30,32],[30,32]]) {
+    let gap=Infinity;
+    for(const [from,{to,points}] of links) {
+      for(let i=0;i<points.length;i+=2) {
+        const p=points[i], radius=from<to?25:i===0?30:16;
+        gap=Math.min(gap,Math.hypot(p.x-x-dx,p.y-y-dy)-radius);
+      }
+    }
+    if(gap>score) { score=gap; best=[dx,dy]; }
+    if(score>17) break;
+  }
+  return best;
+}
+function drawBoard(links) {
+  let tiles="",numbers="",art="",index=0;
+  for(let n=1;n<=100;n++){
+    const {x,y}=point(n);
+    const fill=n===100?"#ffda72":n%2?"#fff1cc":"#b8dcac";
+    tiles+='<rect x="'+(x-50)+'" y="'+(y-50)+'" width="100" height="100" fill="'+fill+'"/>';
+    const [dx,dy]=labelOffset(x,y,links);
+    numbers+='<text x="'+(x+dx-12)+'" y="'+(y+dy+9)+'" stroke="'+fill+'">'+n+'</text>';
+  }
+  art+='<g transform="translate(50 57)"><path d="M-18 25V-21" stroke="#593628" stroke-width="6" stroke-linecap="round"/>'+
+    '<path fill="#ee5736" stroke="#af3b26" stroke-width="3" d="M-16-20L24-7-16 5Z"/></g>';
+  for(const [from,{to,points}] of links) {
+    art+='<g><title>'+from+' → '+to+'</title>'+(from>to?snake(points,index++):ladder(points))+'</g>';
+  }
+  board.innerHTML=tiles+art+'<g font-family="Trebuchet MS, sans-serif" font-size="23" font-weight="bold" fill="#224738" paint-order="stroke" stroke-width="4">'+numbers+'</g>'+
+    [0,1].map(i=>'<g id="piece'+i+'"><g transform="scale(1.3) translate(-24 -24)">'+pawn(i)+'</g></g>').join("");
+  board.setAttribute("aria-label","Board from 1 to 100. "+Array.from(links,([a,{to:b}])=>
+    (a>b?"Snake":"Ladder")+" from "+a+" to "+b).join(". "));
+}
+
+
+function rollDie() {
+  // Reject the four extra byte values so all six faces are equally likely.
+  const byte=new Uint8Array(1);
+  do { crypto.getRandomValues(byte); } while(byte[0]>=252);
+  return byte[0]%6+1;
+}
+function showDie(n) {
+  const faces=[[],[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+  die.dataset.face=n;
+  die.setAttribute("aria-label","Die showing "+n);
+  die.innerHTML=faces[n].map(k=>'<i style="grid-area:'+Math.ceil(k/3)+' / '+((k-1)%3+1)+'"></i>').join("");
+}
+function resolveMove(start,n,links) {
+  const overshoot=start+n>100;
+  const landing=overshoot?start:start+n;
+  const path=overshoot?null:links.get(landing);
+  return {landing,overshoot,path,end:path?.to ?? landing};
+}
+
+let game;
+function place(i,p,offset=0) {
+  $("#piece"+i).setAttribute("transform","translate("+(p.x+offset)+" "+(p.y+6)+")");
+}
+function placeBoth() {
+  const shared=game.pos[0]===game.pos[1];
+  game.pos.forEach((n,i)=>place(i,point(n),shared?(i?21:-21):0));
+}
+function update() {
+  const {turn,names,pos,solo,busy,won}=game;
+  $(".players").innerHTML=names.map((name,i)=>
+    '<div class="player '+(turn===i?'active':'')+'"><svg viewBox="0 0 48 48" aria-hidden="true">'+pawn(i)+
+    '</svg><strong>'+name+'</strong><span class="pos">Square <b>'+pos[i]+'</b></span></div>').join("");
+  const subject=names[turn];
+  $("#turn").textContent=won?(subject==="You"?"You win!":subject+" wins!") :
+    subject==="You"?"Your turn":subject+"’s turn";
+  roll.disabled=busy || (!won && solo && turn===1);
+  $("#roll span").textContent=won?"Play again":busy?"Moving…":roll.disabled?"Thinking…":"Roll die";
+}
+function reset(solo) {
+  game={solo,names:solo?["You","Computer"]:["Player 1","Player 2"],pos:[1,1],turn:0,
+    links:makeBoard(),won:false,busy:false,started:false};
+  $("#solo").setAttribute("aria-pressed",solo);
+  $("#duo").setAttribute("aria-pressed",!solo);
+  $("#status").textContent="Roll to get started!";
+  die.classList.remove("rolling");
+  showDie(5);
+  drawBoard(game.links);
+  placeBoth();
+  update();
+  if(document.activeElement!==document.body) roll.focus({preventScroll:true});
+}
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function travel(g,i,points,duration) {
+  if(reduced.matches) {place(i,points[points.length-1]);return Promise.resolve();}
+  return new Promise(resolve=>{
+    const start=performance.now();
+    function frame(now) {
+      if(g!==game) return resolve();
+      const t=Math.max(0,Math.min(1,(now-start)/duration));
+      const u=t*(points.length-1), k=Math.floor(u);
+      place(i,between(points[k],points[Math.min(k+1,points.length-1)],u-k));
+      if(t<1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+async function takeTurn(g) {
+  if(g!==game || g.busy || g.won) return;
+  const i=g.turn, n=rollDie(), start=g.pos[i];
+  const {landing,overshoot,path,end}=resolveMove(start,n,g.links);
+  const name=g.names[i];
+  g.busy=g.started=true;
+  update();
+  die.classList.add("rolling");
+  if(!reduced.matches) {
+    for(let k=0;k<5;k++) {
+      showDie((n+k)%6+1);
+      await delay(72);
+      if(g!==game) return;
+    }
+  }
+  die.classList.remove("rolling");
+  showDie(n);
+  const message=name+" rolled "+n;
+  $("#status").textContent=message+".";
+  board.append($("#piece"+i));
+  for(let square=start+1;square<=landing;square++) {
+    await travel(g,i,[point(square-1),point(square)],120);
+    if(g!==game) return;
+  }
+  if(path) {
+    $("#status").textContent=message+(end>landing?". Ladder! ":". Snake! ")+landing+" → "+end;
+    await delay(240);
+    if(g!==game) return;
+    await travel(g,i,path.points,690);
+    if(g!==game) return;
+  } else if(overshoot) {
+    $("#status").textContent=message+". Need "+(100-start)+".";
+  }
+  g.pos[i]=end;
+  placeBoth();
+  g.busy=false;
+  g.won=end===100;
+  if(!g.won) g.turn=1-i;
+  else $("#status").textContent=name+" reached square 100!";
+  update();
+  if(g.solo && g.turn===1 && !g.won) {
+    await delay(1050);
+    if(g!==game) return;
+    if(dialog.open) await new Promise(done=>dialog.addEventListener("close",done,{once:true}));
+    await takeTurn(g);
+  }
+}
+function play() {
+  if(dialog.open || roll.disabled) return;
+  if(game.won) reset(game.solo);
+  else takeTurn(game);
+}
+function showDialog(help,solo) {
+  if(!help && (!game.started || game.won)) return reset(solo);
+  const switching=game.solo!==solo;
+  $("#dialogTitle").textContent=help?"How to play":switching?"Switch mode?":"New board?";
+  $("#rules").hidden=!help;
+  $("#prompt").hidden=help;
+  $("#prompt").textContent="This ends the current game and starts a new one with a random board.";
+  $("#confirm").textContent=help?"Got it":switching?"Switch mode":"New board";
+  $("#cancel").hidden=help;
+  dialog.querySelector("form").onsubmit=event=>{
+    event.preventDefault();
+    dialog.close();
+    if(!help && event.submitter?.value==="ok") reset(solo);
+  };
+  dialog.showModal();
+}
+roll.onclick=play;
+$("#new").onclick=()=>showDialog(false,game.solo);
+$("#help").onclick=()=>showDialog(true,game.solo);
+$("#solo").onclick=()=>{if(!game.solo)showDialog(false,true);};
+$("#duo").onclick=()=>{if(game.solo)showDialog(false,false);};
+document.addEventListener("keydown",event=>{
+  if(event.code!=="Space" || dialog.open || (event.target.closest("button") && event.target!==roll)) return;
+  event.preventDefault();
+  if(!event.repeat) play();
+});
+reset(true);
+</script>
+</body>
+</html>
